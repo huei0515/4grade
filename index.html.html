@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>國小四年級數學｜兩步驟併式與四則混合 線上練習</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans TC & Nunito -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Nunito"', '"Noto Sans TC"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #f6f8f5;
+            color: #1e293b;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 遊戲化算式選項按鈕（還原截圖彩色立體積木按鈕風格） */
+        .option-tile {
+            border: 3px solid #1e293b;
+            box-shadow: 0 5px 0 #1e293b;
+            transition: all 0.15s ease;
+        }
+        .option-tile:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 0 #1e293b;
+        }
+        .option-tile:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #1e293b;
+        }
+        .option-tile.selected {
+            ring: 4px;
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #1e293b;
+        }
+
+        @keyframes stepFadeIn {
+            from { opacity: 0; transform: translateY(-6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .step-animate {
+            animation: stepFadeIn 0.25s ease-out forwards;
+        }
+
+        @keyframes popCelebrate {
+            0% { transform: scale(0.95); }
+            50% { transform: scale(1.03); }
+            100% { transform: scale(1); }
+        }
+        .celebrate-animate {
+            animation: popCelebrate 0.35s ease-out;
+        }
+
+        /* 隱藏數字輸入框上下箭頭 */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 頂部教學工具列與活動 1~5 進度條 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex flex-col gap-3">
+            <!-- 第一排：標題、星星/連勝統計、字體放大鈕 -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center font-black text-xl shadow-xs">
+                        四
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-lg sm:text-xl font-black text-slate-800 tracking-tight">兩步驟併式與四則混合・單題闖關</h1>
+                            <span class="hidden sm:inline-block text-xs font-bold bg-emerald-100 text-emerald-700 px-2.5 py-0.5 rounded-full">活動 1～5 完整練習</span>
+                        </div>
+                        <p class="text-xs text-slate-500">先選出正確的併式，再算出答案！答錯會出相似題直到答對才過關</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <!-- 連勝計數 -->
+                    <div class="flex items-center gap-1 bg-orange-50 border border-orange-200 px-2.5 py-1.5 rounded-xl text-orange-700 font-extrabold text-xs sm:text-sm">
+                        <span>🔥 連勝：</span>
+                        <span id="streak-count" class="text-base text-orange-600">0</span>
+                    </div>
+
+                    <!-- 星星計數器 -->
+                    <div class="flex items-center gap-1 bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-xl text-amber-700 font-extrabold text-xs sm:text-sm">
+                        <span>⭐ 星星：</span>
+                        <span id="star-count" class="text-base text-amber-600">0</span>
+                    </div>
+
+                    <!-- 字體放大切換按鈕 -->
+                    <button id="zoom-toggle-btn" onclick="toggleZoomMode()"
+                        class="px-3 py-1.5 bg-white hover:bg-blue-50 active:scale-95 text-[#0066ff] border-2 border-[#0066ff] rounded-xl font-extrabold text-xs sm:text-sm tracking-wider transition cursor-pointer shadow-2xs">
+                        放 大
+                    </button>
+                </div>
+            </div>
+
+            <!-- 第二排：活動 1 ~ 活動 5 闖關進度指示條（可點擊切換或依序闖關） -->
+            <div class="grid grid-cols-5 gap-1.5 bg-slate-50 p-2 rounded-2xl border border-slate-200/80" id="stage-progress-bar">
+                <!-- 由 JS 動態渲染活動 1 ~ 活動 5 -->
+            </div>
+        </div>
+    </header>
+
+    <!-- 主畫布：單題專注大卡片 -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-8 flex flex-col justify-center">
+        <div id="single-problem-container" class="bg-white rounded-3xl shadow-lg border-2 border-emerald-400/80 overflow-hidden transition-all">
+            <!-- 由 JavaScript 動態渲染目前活動的唯一一題 -->
+        </div>
+
+        <!-- 底部操作說明與重新開始 -->
+        <div id="bottom-tips" class="mt-4 bg-white/90 border border-slate-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-600">
+            <div class="flex items-center gap-2">
+                <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+                <span><strong>四年級四則運算口訣：</strong>「括號裡先算」、「先乘除、後加減」、「只有加減或只有乘除時，由左往右算」。</span>
+            </div>
+            <button onclick="restartWholeChallenge(false)" class="text-slate-400 hover:text-slate-600 underline font-bold cursor-pointer">
+                從活動 1 重新開始
+            </button>
+        </div>
+    </main>
+
+    <!-- 浮動提示訊息 -->
+    <div id="toast-msg" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform translate-y-4">
+        <div id="toast-content" class="bg-slate-800 text-white px-5 py-2.5 rounded-full shadow-lg font-bold text-sm flex items-center gap-2">
+            <span>提示訊息</span>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 隨機整數 [min, max]
+         */
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        /**
+         * 洗牌陣列並記錄正確選項索引
+         */
+        function buildShuffledOptions(correctExpr, distractors) {
+            const items = [
+                { expr: correctExpr, isCorrect: true },
+                ...distractors.slice(0, 3).map(d => ({ expr: d, isCorrect: false }))
+            ];
+            for (let i = items.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [items[i], items[j]] = [items[j], items[i]];
+            }
+            const correctIndex = items.findIndex(item => item.isCorrect);
+            return {
+                options: items.map(item => item.expr),
+                correctIndex
+            };
+        }
+
+        /**
+         * 活動 1 ~ 活動 5 題庫建構器（含課本原題 + 無限同型相似題）
+         */
+        const ACTIVITY_BUILDERS = {
+            // 活動 1：加減兩步驟的併式（對應圖片② 午餐折價券找錢題型）
+            1: {
+                circle: '①',
+                shortName: '加減兩步驟',
+                fullTitle: '活動 1：加減兩步驟的併式',
+                createDefault() {
+                    return this.build(592, 100, 500);
+                },
+                createSimilar(prevSig = '') {
+                    let cost, coupon, bill, sig;
+                    let safety = 0;
+                    do {
+                        coupon = [50, 100, 200][randInt(0, 2)];
+                        bill = [500, 1000][randInt(0, 1)];
+                        if (coupon + bill <= 550) bill = 1000;
+                        const maxCost = coupon + bill - 25;
+                        const minCost = coupon + 80;
+                        cost = randInt(minCost, maxCost);
+                        sig = `${cost}_${coupon}_${bill}`;
+                        safety++;
+                    } while (sig === prevSig && safety < 50);
+                    return this.build(cost, coupon, bill);
+                },
+                build(cost, coupon, bill) {
+                    const actualNeed = cost - coupon;
+                    const change = bill - actualNeed;
+                    const correctExpr = `${bill} − ( ${cost} − ${coupon} )`;
+                    const { options, correctIndex } = buildShuffledOptions(correctExpr, [
+                        `${bill} − ${cost} − ${coupon}`,
+                        `${cost} − ${bill} − ${coupon}`,
+                        `( ${bill} − ${cost} ) + ${coupon}`
+                    ]);
+
+                    return {
+                        id: 1,
+                        circle: '①',
+                        signature: `${cost}_${coupon}_${bill}`,
+                        typeName: this.fullTitle,
+                        questionText: `品睿和家人的午餐費共 ${cost} 元，爸爸用一張 ${coupon} 元折價券和一張 ${bill} 元鈔票付錢，會找回多少元？`,
+                        unit: '元',
+                        options,
+                        correctOptionIndex: correctIndex,
+                        answerValue: change,
+                        steps: [
+                            {
+                                label: '先算折價後實際要付多少錢（括號裡先算）',
+                                html: `${cost} − ${coupon} = ${actualNeed}（元）`
+                            },
+                            {
+                                label: '再用付出的鈔票減掉實際餐費，列出併式',
+                                html: `${bill} − ( ${cost} − ${coupon} )`
+                            },
+                            {
+                                label: '依序算出答案',
+                                html: `= ${bill} − ${actualNeed} = <span class="text-emerald-600 font-black">${change}（元）</span>`
+                            }
+                        ]
+                    };
+                }
+            },
+
+            // 活動 2：乘除兩步驟的併式（對應圖片③ 果凍買幾桶平分題型）
+            2: {
+                circle: '②',
+                shortName: '乘除兩步驟',
+                fullTitle: '活動 2：乘除兩步驟的併式',
+                createDefault() {
+                    return this.build(35, 4, 20);
+                },
+                createSimilar(prevSig = '') {
+                    const presets = [
+                        [24, 5, 15], [36, 4, 18], [45, 4, 15], [28, 5, 20],
+                        [32, 3, 16], [42, 4, 21], [25, 6, 15], [48, 3, 16],
+                        [30, 5, 25], [27, 4, 18]
+                    ];
+                    let chosen, sig;
+                    let safety = 0;
+                    do {
+                        chosen = presets[randInt(0, presets.length - 1)];
+                        sig = chosen.join('_');
+                        safety++;
+                    } while (sig === prevSig && safety < 30);
+                    return this.build(chosen[0], chosen[1], chosen[2]);
+                },
+                build(perBucket, buckets, students) {
+                    const total = perBucket * buckets;
+                    const each = total / students;
+                    const correctExpr = `${perBucket} × ${buckets} ÷ ${students}`;
+                    const { options, correctIndex } = buildShuffledOptions(correctExpr, [
+                        `${perBucket} ÷ ${buckets} × ${students}`,
+                        `${perBucket} × ( ${students} ÷ ${buckets} )`,
+                        `${perBucket} + ${buckets} ÷ ${students}`
+                    ]);
+
+                    return {
+                        id: 2,
+                        circle: '②',
+                        signature: `${perBucket}_${buckets}_${students}`,
+                        typeName: this.fullTitle,
+                        questionText: `一桶果凍有 ${perBucket} 個，姐姐買了 ${buckets} 桶，要平分給 ${students} 位同學，全部分完，每位同學分到幾個果凍？`,
+                        unit: '個',
+                        options,
+                        correctOptionIndex: correctIndex,
+                        answerValue: each,
+                        steps: [
+                            {
+                                label: '先算姐姐一共買了幾個果凍',
+                                html: `${perBucket} × ${buckets} = ${total}（個）`
+                            },
+                            {
+                                label: '再平分給同學，寫成乘除兩步驟併式（由左往右算）',
+                                html: `${perBucket} × ${buckets} ÷ ${students}`
+                            },
+                            {
+                                label: '依序算出答案',
+                                html: `= ${total} ÷ ${students} = <span class="text-emerald-600 font-black">${each}（個）</span>`
+                            }
+                        ]
+                    };
+                }
+            },
+
+            // 活動 3：加減與乘的併式（對應圖片二 花片幾袋又幾個題型）
+            3: {
+                circle: '③',
+                shortName: '加減與乘',
+                fullTitle: '活動 3：加減與乘的併式（先乘除後加減）',
+                createDefault() {
+                    return this.build(12, 6, 3);
+                },
+                createSimilar(prevSig = '') {
+                    let perBag, bags, extra, sig;
+                    let safety = 0;
+                    do {
+                        perBag = randInt(8, 16);
+                        bags = randInt(4, 9);
+                        extra = randInt(2, 9);
+                        sig = `${perBag}_${bags}_${extra}`;
+                        safety++;
+                    } while (sig === prevSig && safety < 40);
+                    return this.build(perBag, bags, extra);
+                },
+                build(perBag, bags, extra) {
+                    const bagTotal = perBag * bags;
+                    const ans = bagTotal + extra;
+                    const correctExpr = `${perBag} × ${bags} + ${extra}`;
+                    const { options, correctIndex } = buildShuffledOptions(correctExpr, [
+                        `${perBag} + ${bags} + ${extra}`,
+                        `${perBag} + ${bags} × ${extra}`,
+                        `${perBag} × ${bags} × ${extra}`
+                    ]);
+
+                    return {
+                        id: 3,
+                        circle: '③',
+                        signature: `${perBag}_${bags}_${extra}`,
+                        typeName: this.fullTitle,
+                        questionText: `一袋花片有 ${perBag} 個。嘉琪有 ${bags} 袋又 ${extra} 個，她一共有多少個花片？`,
+                        unit: '個',
+                        options,
+                        correctOptionIndex: correctIndex,
+                        answerValue: ans,
+                        steps: [
+                            {
+                                label: `先算 ${bags} 袋花片共有幾個（乘法要先算）`,
+                                html: `${perBag} × ${bags} = ${bagTotal}（個）`
+                            },
+                            {
+                                label: `再加上多出來的 ${extra} 個，寫成併式`,
+                                html: `${perBag} × ${bags} + ${extra}`
+                            },
+                            {
+                                label: '先乘後加，算出答案',
+                                html: `= ${bagTotal} + ${extra} = <span class="text-emerald-600 font-black">${ans}（個）</span>`
+                            }
+                        ]
+                    };
+                }
+            },
+
+            // 活動 4：加減與除的併式（對應圖片① 特價便宜幾元買幾枝題型）
+            4: {
+                circle: '④',
+                shortName: '加減與除',
+                fullTitle: '活動 4：加減與除的併式（有括號先算）',
+                createDefault() {
+                    return this.build(29, 5, 12);
+                },
+                createSimilar(prevSig = '') {
+                    let origPrice, discount, qty, sig;
+                    let safety = 0;
+                    do {
+                        const salePrice = randInt(15, 32);
+                        discount = randInt(3, 8);
+                        origPrice = salePrice + discount;
+                        qty = randInt(6, 15);
+                        sig = `${origPrice}_${discount}_${qty}`;
+                        safety++;
+                    } while (sig === prevSig && safety < 40);
+                    return this.build(origPrice, discount, qty);
+                },
+                build(origPrice, discount, qty) {
+                    const salePrice = origPrice - discount;
+                    const paid = salePrice * qty;
+                    const correctExpr = `${paid} ÷ ( ${origPrice} − ${discount} )`;
+                    const { options, correctIndex } = buildShuffledOptions(correctExpr, [
+                        `${paid} ÷ ${origPrice} − ${discount}`,
+                        `( ${paid} − ${discount} ) ÷ ${origPrice}`,
+                        `${paid} ÷ ( ${origPrice} + ${discount} )`
+                    ]);
+
+                    return {
+                        id: 4,
+                        circle: '④',
+                        signature: `${origPrice}_${discount}_${qty}`,
+                        typeName: this.fullTitle,
+                        questionText: `一枝棒棒糖原價 ${origPrice} 元，糖果店特價每枝便宜 ${discount} 元。品睿共付了 ${paid} 元，是買了幾枝棒棒糖？`,
+                        unit: '枝',
+                        options,
+                        correctOptionIndex: correctIndex,
+                        answerValue: qty,
+                        steps: [
+                            {
+                                label: '先算特價後一枝棒棒糖賣多少元（括號裡先算）',
+                                html: `${origPrice} − ${discount} = ${salePrice}（元）`
+                            },
+                            {
+                                label: '再用總共付的錢除以特價，列出併式',
+                                html: `${paid} ÷ ( ${origPrice} − ${discount} )`
+                            },
+                            {
+                                label: '算出買了幾枝',
+                                html: `= ${paid} ÷ ${salePrice} = <span class="text-emerald-600 font-black">${qty}（枝）</span>`
+                            }
+                        ]
+                    };
+                }
+            },
+
+            // 活動 5：四則混合（對應圖片④ 豬肉乾與牛肉乾各買幾包題型）
+            5: {
+                circle: '⑤',
+                shortName: '四則混合',
+                fullTitle: '活動 5：四則混合（括號先算與分配律概念）',
+                createDefault() {
+                    return this.build(130, 170, 5);
+                },
+                createSimilar(prevSig = '') {
+                    let p1, p2, packs, sig;
+                    let safety = 0;
+                    do {
+                        p1 = randInt(11, 22) * 10;
+                        p2 = randInt(12, 25) * 10;
+                        if (p1 === p2) p2 += 20;
+                        packs = randInt(3, 8);
+                        sig = `${p1}_${p2}_${packs}`;
+                        safety++;
+                    } while (sig === prevSig && safety < 40);
+                    return this.build(p1, p2, packs);
+                },
+                build(p1, p2, packs) {
+                    const pairSum = p1 + p2;
+                    const total = pairSum * packs;
+                    const correctExpr = `( ${p1} + ${p2} ) × ${packs}`;
+                    const { options, correctIndex } = buildShuffledOptions(correctExpr, [
+                        `${p1} + ${p2} × ${packs}`,
+                        `${p1} × ${packs} + ${p2}`,
+                        `( ${p2} − ${p1} ) × ${packs}`
+                    ]);
+
+                    return {
+                        id: 5,
+                        circle: '⑤',
+                        signature: `${p1}_${p2}_${packs}`,
+                        typeName: this.fullTitle,
+                        questionText: `一包豬肉乾 ${p1} 元，一包牛肉乾 ${p2} 元。媽媽各買 ${packs} 包，共花了多少元？`,
+                        unit: '元',
+                        options,
+                        correctOptionIndex: correctIndex,
+                        answerValue: total,
+                        steps: [
+                            {
+                                label: '把「1 包豬肉乾 + 1 包牛肉乾」看成一組，先算一組多少元',
+                                html: `${p1} + ${p2} = ${pairSum}（元）`
+                            },
+                            {
+                                label: `各買 ${packs} 包就是有 ${packs} 組，用括號列出併式`,
+                                html: `( ${p1} + ${p2} ) × ${packs}`
+                            },
+                            {
+                                label: '括號先算再相乘，得出總金額',
+                                html: `= ${pairSum} × ${packs} = <span class="text-emerald-600 font-black">${total}（元）</span>`
+                            }
+                        ]
+                    };
+                }
+            }
+        };
+
+        // 彩色選項外觀色票（還原圖二黃、淺黃、綠、藍四色積木質感）
+        const OPTION_STYLES = [
+            { bg: 'bg-[#ffb833]', activeBg: 'bg-[#f59e0b]', badge: 'A' },
+            { bg: 'bg-[#fff275]', activeBg: 'bg-[#fde047]', badge: 'B' },
+            { bg: 'bg-[#6ee777]', activeBg: 'bg-[#4ade80]', badge: 'C' },
+            { bg: 'bg-[#67e8f9]', activeBg: 'bg-[#22d3ee]', badge: 'D' }
+        ];
+
+        /**
+         * 全域狀態
+         */
+        let state = {
+            currentStage: 1,           // 目前關卡 (1 ~ 5)
+            isAllCleared: false,       // 是否 5 關全部通關
+            currentProblem: null,      // 目前顯示的唯一題目
+            visibleSteps: 0,           // 目前展開的步驟數
+            selectedOption: null,      // 學生選擇的併式索引 (0~3)
+            userAnswerInput: '',       // 學生輸入的最終數值答案
+            checkStatus: { status: 'idle', msg: '' }, // 'idle' | 'correct' | 'wrong'
+            retryCountInStage: 0,      // 本關卡答錯重練次數
+            isZoomed: false,           // 是否開啟放大模式
+            stars: 0,
+            streak: 0
+        };
+
+        /**
+         * 初始化
+         */
+        function initApp() {
+            state.currentStage = 1;
+            state.isAllCleared = false;
+            state.currentProblem = ACTIVITY_BUILDERS[1].createDefault();
+            resetQuestionInteractionState();
+            updateCountersUI();
+            renderApp();
+        }
+
+        function resetQuestionInteractionState() {
+            state.visibleSteps = 0;
+            state.selectedOption = null;
+            state.userAnswerInput = '';
+            state.checkStatus = { status: 'idle', msg: '' };
+        }
+
+        /**
+         * 直接點擊頂部進度列切換到指定活動
+         */
+        function jumpToStage(stageNum) {
+            state.currentStage = stageNum;
+            state.isAllCleared = false;
+            state.currentProblem = ACTIVITY_BUILDERS[stageNum].createDefault();
+            state.retryCountInStage = 0;
+            resetQuestionInteractionState();
+            renderApp();
+            showToast(`切換至 ${ACTIVITY_BUILDERS[stageNum].fullTitle}`, '📘');
+        }
+
+        /**
+         * 重新開始整輪挑戰
+         */
+        function restartWholeChallenge(useRandom = false) {
+            state.currentStage = 1;
+            state.isAllCleared = false;
+            state.currentProblem = useRandom
+                ? ACTIVITY_BUILDERS[1].createSimilar()
+                : ACTIVITY_BUILDERS[1].createDefault();
+            state.retryCountInStage = 0;
+            resetQuestionInteractionState();
+            renderApp();
+            showToast(useRandom ? '新一輪挑戰開始！加油！' : '已回到活動 1 重新開始！', '🚀');
+        }
+
+        function updateCountersUI() {
+            document.getElementById('star-count').textContent = state.stars;
+            document.getElementById('streak-count').textContent = state.streak;
+        }
+
+        function toggleZoomMode() {
+            state.isZoomed = !state.isZoomed;
+            const btn = document.getElementById('zoom-toggle-btn');
+            if (state.isZoomed) {
+                btn.textContent = '還 原 大小';
+                btn.classList.add('bg-[#0066ff]', 'text-white');
+                btn.classList.remove('bg-white', 'text-[#0066ff]');
+            } else {
+                btn.textContent = '放 大';
+                btn.classList.remove('bg-[#0066ff]', 'text-white');
+                btn.classList.add('bg-white', 'text-[#0066ff]');
+            }
+            renderApp();
+        }
+
+        let toastTimer = null;
+        function showToast(text, icon = '✨') {
+            const toast = document.getElementById('toast-msg');
+            const content = document.getElementById('toast-content');
+            content.innerHTML = `<span>${icon}</span><span>${text}</span>`;
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-4');
+            }, 2200);
+        }
+
+        /**
+         * 渲染頂部 活動 1 ~ 活動 5 進度列
+         */
+        function renderProgressBar() {
+            const bar = document.getElementById('stage-progress-bar');
+            let html = '';
+            for (let i = 1; i <= 5; i++) {
+                const builder = ACTIVITY_BUILDERS[i];
+                const isCompleted = state.isAllCleared || i < state.currentStage;
+                const isCurrent = !state.isAllCleared && i === state.currentStage;
+
+                let pillClass = '';
+                let iconHtml = `活動${i}`;
+
+                if (isCompleted) {
+                    pillClass = 'bg-emerald-500 text-white border-emerald-500 shadow-2xs';
+                    iconHtml = `✓ 活動${i}`;
+                } else if (isCurrent) {
+                    pillClass = 'bg-pink-100 text-pink-900 border-pink-500 border-dashed ring-2 ring-pink-200 shadow-xs';
+                } else {
+                    pillClass = 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100';
+                }
+
+                html += `
+                    <button onclick="jumpToStage(${i})"
+                        class="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl border-2 text-center transition cursor-pointer ${pillClass}">
+                        <span class="font-black text-[11px] sm:text-xs">${iconHtml}</span>
+                        <span class="text-[11px] sm:text-xs font-extrabold truncate max-w-full">${builder.shortName}</span>
+                    </button>
+                `;
+            }
+            bar.innerHTML = html;
+        }
+
+        /**
+         * 渲染電子書藍色「步驟化（◀ / ▶）」控制組
+         */
+        function renderStepControls() {
+            const prob = state.currentProblem;
+            const currentStep = state.visibleSteps;
+            const totalSteps = prob.steps.length;
+            const canPrev = currentStep > 0;
+            const canNext = currentStep < totalSteps;
+
+            return `
+                <div class="border-2 border-[#0066ff] rounded-xl overflow-hidden bg-[#0066ff] shadow-xs w-36 sm:w-40 shrink-0 select-none">
+                    <div class="grid grid-cols-2 bg-white divide-x-2 divide-[#0066ff]">
+                        <button onclick="stepBackward()" ${!canPrev ? 'disabled' : ''}
+                            title="上一步"
+                            class="py-2 px-3 flex items-center justify-center transition ${canPrev ? 'text-[#0066ff] hover:bg-blue-50 active:bg-blue-100 cursor-pointer' : 'text-slate-300 cursor-not-allowed'}">
+                            <svg class="w-5 h-5 fill-current" viewBox="0 0 16 16"><path d="M11.5 2.5L4.5 8l7 5.5V2.5z"/></svg>
+                        </button>
+                        <button onclick="stepForward()" ${!canNext ? 'disabled' : ''}
+                            title="下一步"
+                            class="py-2 px-3 flex items-center justify-center transition ${canNext ? 'text-[#0066ff] hover:bg-blue-50 active:bg-blue-100 cursor-pointer' : 'text-slate-300 cursor-not-allowed'}">
+                            <svg class="w-5 h-5 fill-current" viewBox="0 0 16 16"><path d="M4.5 2.5L11.5 8l-7 5.5V2.5z"/></svg>
+                        </button>
+                    </div>
+                    <button onclick="toggleAllSteps()"
+                        title="點擊展開或收合全部步驟提示"
+                        class="w-full py-1.5 px-2 text-center text-white font-extrabold text-xs sm:text-sm tracking-widest hover:bg-[#0052cc] transition cursor-pointer flex items-center justify-center gap-1">
+                        <span>步驟化</span>
+                        <span class="text-xs opacity-90">(${currentStep}/${totalSteps})</span>
+                    </button>
+                </div>
+            `;
+        }
+
+        /**
+         * 渲染步驟講解區
+         */
+        function renderStepsArea() {
+            const prob = state.currentProblem;
+            const currentStep = state.visibleSteps;
+            const totalSteps = prob.steps.length;
+            const isZoom = state.isZoomed;
+
+            if (currentStep === 0) {
+                return `
+                    <div class="py-3 px-4 rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-slate-500 text-xs sm:text-sm flex items-center justify-between">
+                        <span>想看解題想法嗎？點擊右上方藍色 <strong class="text-blue-600">▶</strong> 按鈕，一步一步看提示！</span>
+                        <span class="text-xs font-bold bg-slate-200/80 text-slate-600 px-2.5 py-1 rounded-lg shrink-0 ml-2">共 ${totalSteps} 步</span>
+                    </div>
+                `;
+            }
+
+            let html = `<div class="space-y-2.5">`;
+            for (let idx = 0; idx < currentStep; idx++) {
+                const step = prob.steps[idx];
+                const isLast = idx === totalSteps - 1;
+                html += `
+                    <div class="step-animate rounded-2xl px-4 py-3 ${isLast ? 'bg-emerald-50 border-2 border-emerald-200' : 'bg-blue-50/70 border border-blue-200'}">
+                        <div class="mb-1">
+                            <span class="text-xs sm:text-sm font-extrabold ${isLast ? 'text-emerald-700 bg-emerald-100' : 'text-blue-700 bg-blue-100'} px-2.5 py-0.5 rounded-lg">
+                                步驟 ${idx + 1}：${step.label}
+                            </span>
+                        </div>
+                        <div class="${isZoom ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl'} text-slate-800 font-extrabold pl-1">
+                            ${step.html}
+                        </div>
+                    </div>
+                `;
+            }
+            html += `</div>`;
+            return html;
+        }
+
+        /**
+         * 渲染「步驟一：選擇正確算式」+「步驟二：算出答案」與回饋區
+         */
+        function renderInteractiveSection() {
+            const prob = state.currentProblem;
+            const chk = state.checkStatus;
+            const isZoom = state.isZoomed;
+            const isCorrect = chk.status === 'correct';
+            const isWrong = chk.status === 'wrong';
+
+            // 四個彩色積木選項按鈕
+            let optionsHtml = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">`;
+            prob.options.forEach((optText, idx) => {
+                const style = OPTION_STYLES[idx];
+                const isSelected = state.selectedOption === idx;
+                let borderExtra = '';
+                if (isSelected && !isCorrect && !isWrong) {
+                    borderExtra = 'ring-4 ring-blue-500 scale-[1.01]';
+                } else if (isCorrect && idx === prob.correctOptionIndex) {
+                    borderExtra = 'ring-4 ring-emerald-500';
+                } else if (isWrong && isSelected && idx !== prob.correctOptionIndex) {
+                    borderExtra = 'ring-4 ring-rose-500 opacity-90';
+                }
+
+                optionsHtml += `
+                    <button type="button"
+                        onclick="selectExpressionOption(${idx})"
+                        ${isCorrect ? 'disabled' : ''}
+                        class="option-tile ${style.bg} ${borderExtra} rounded-2xl px-4 py-3.5 sm:py-4 text-slate-900 font-black ${isZoom ? 'text-2xl sm:text-3xl' : 'text-xl sm:text-2xl'} flex items-center justify-between cursor-pointer text-left">
+                        <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-white/85 border-2 border-slate-800 text-xs font-black shrink-0 mr-2">
+                            ${style.badge}
+                        </span>
+                        <span class="flex-1 text-center tracking-wide">${optText}</span>
+                        <span class="w-6 text-right text-lg">${isSelected ? '✔' : ''}</span>
+                    </button>
+                `;
+            });
+            optionsHtml += `</div>`;
+
+            // 回饋橫幅
+            let feedbackBanner = '';
+            if (isCorrect) {
+                feedbackBanner = `
+                    <div class="celebrate-animate p-4 rounded-2xl bg-emerald-100 border-2 border-emerald-400 text-emerald-900 flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-3xl">🎉</span>
+                            <div>
+                                <div class="font-black text-base sm:text-lg text-emerald-800">${chk.msg}</div>
+                                <div class="text-xs sm:text-sm font-bold text-emerald-700">你已經學會「${ACTIVITY_BUILDERS[state.currentStage].shortName}」的列式與計算囉！</div>
+                            </div>
+                        </div>
+                        <button onclick="goToNextStage()"
+                            class="w-full sm:w-auto px-6 py-3 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-base sm:text-lg rounded-2xl shadow-md transition cursor-pointer shrink-0 flex items-center justify-center gap-1.5">
+                            <span>${state.currentStage < 5 ? `前往活動 ${state.currentStage + 1}（${ACTIVITY_BUILDERS[state.currentStage + 1].shortName}）` : '完成挑戰・看成績單'}</span>
+                            <span>➔</span>
+                        </button>
+                    </div>
+                `;
+            } else if (isWrong) {
+                feedbackBanner = `
+                    <div class="step-animate p-4 rounded-2xl border-2 bg-rose-50 border-rose-400 text-rose-900 flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <div class="flex items-start gap-2.5">
+                            <span class="text-2xl mt-0.5">🤔</span>
+                            <div>
+                                <div class="font-black text-sm sm:text-base">${chk.msg}</div>
+                                <div class="text-xs sm:text-sm opacity-90 mt-0.5 font-bold">
+                                    上方已為你展開「步驟化」說明，看懂後請點右側按鈕再練一題相似題，答對就過關！
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="retrySimilarProblem()"
+                            class="w-full sm:w-auto px-5 py-3 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-black text-sm sm:text-base rounded-2xl shadow-md transition cursor-pointer shrink-0 flex items-center justify-center gap-1.5">
+                            <span>🔄</span>
+                            <span>再練一題相似題</span>
+                        </button>
+                    </div>
+                `;
+            }
+
+            return `
+                <div class="space-y-5 pt-1">
+                    <!-- 第一關卡任務：選出正確的併式 -->
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm sm:text-base font-black text-slate-700 flex items-center gap-1.5">
+                                <span class="px-2 py-0.5 rounded-lg bg-blue-600 text-white text-xs">第 1 步</span>
+                                <span>哪一個算式是正確的？請點選：</span>
+                            </span>
+                            ${state.selectedOption !== null ? `<span class="text-xs font-extrabold text-blue-600">已選擇選項 ${OPTION_STYLES[state.selectedOption].badge}</span>` : ''}
+                        </div>
+                        ${optionsHtml}
+                    </div>
+
+                    <!-- 第二關卡任務：輸入計算出的答案 -->
+                    <div class="bg-slate-50/90 p-4 sm:p-5 rounded-2xl border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div class="flex items-center gap-3 flex-wrap justify-center sm:justify-start">
+                            <span class="text-sm sm:text-base font-black text-slate-700 flex items-center gap-1.5">
+                                <span class="px-2 py-0.5 rounded-lg bg-emerald-600 text-white text-xs">第 2 步</span>
+                                <span>算出答案是：</span>
+                            </span>
+                            <div class="flex items-center gap-2">
+                                <input id="input-answer" type="number" inputmode="numeric" placeholder="輸入數字"
+                                    value="${state.userAnswerInput}"
+                                    ${isCorrect ? 'disabled' : ''}
+                                    oninput="updateAnswerInput(this.value)"
+                                    onkeydown="if(event.key==='Enter') checkAnswer()"
+                                    class="${isZoom ? 'w-32 h-14 text-3xl' : 'w-28 h-12 text-2xl'} text-center font-black border-2 border-slate-300 focus:border-blue-500 focus:outline-none rounded-2xl bg-white disabled:bg-slate-100 transition shadow-2xs">
+                                <span class="${isZoom ? 'text-2xl' : 'text-xl'} font-black text-slate-700">${prob.unit}</span>
+                            </div>
+                        </div>
+
+                        ${!isCorrect ? `
+                        <button onclick="checkAnswer()"
+                            class="w-full sm:w-auto px-7 py-3.5 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-black text-base sm:text-lg rounded-2xl shadow-md transition cursor-pointer">
+                            送出對答案
+                        </button>
+                        ` : `
+                        <span class="px-4 py-2 rounded-xl bg-emerald-100 text-emerald-700 font-black text-sm">
+                            ✓ 本活動已過關
+                        </span>
+                        `}
+                    </div>
+
+                    ${feedbackBanner}
+                </div>
+            `;
+        }
+
+        /**
+         * 全部 5 個活動通關結算畫面
+         */
+        function renderAllClearedScreen() {
+            const container = document.getElementById('single-problem-container');
+            container.innerHTML = `
+                <div class="p-8 sm:p-12 text-center space-y-6 celebrate-animate">
+                    <div class="inline-flex items-center justify-center w-24 h-24 rounded-full bg-amber-100 text-5xl shadow-inner mx-auto">
+                        🏆
+                    </div>
+                    <div class="space-y-2">
+                        <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 font-black text-sm">
+                            活動 1 ～ 活動 5 全部制霸！
+                        </span>
+                        <h2 class="text-2xl sm:text-4xl font-black text-slate-800">
+                            太厲害了！四則混合闖關成功！
+                        </h2>
+                        <p class="text-slate-600 text-sm sm:text-base max-w-md mx-auto">
+                            你已經熟練掌握了加減兩步驟、乘除兩步驟、先乘除後加減以及有括號的四則混合併式與計算！
+                        </p>
+                    </div>
+
+                    <div class="flex items-center justify-center gap-4 max-w-sm mx-auto">
+                        <div class="flex-1 bg-amber-50 border-2 border-amber-200 rounded-2xl p-4">
+                            <div class="text-xs font-bold text-amber-700">累計獲得星星</div>
+                            <div class="text-3xl font-black text-amber-600 mt-1">⭐ ${state.stars}</div>
+                        </div>
+                        <div class="flex-1 bg-orange-50 border-2 border-orange-200 rounded-2xl p-4">
+                            <div class="text-xs font-bold text-orange-700">目前連勝紀錄</div>
+                            <div class="text-3xl font-black text-orange-600 mt-1">🔥 ${state.streak}</div>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
+                        <button onclick="restartWholeChallenge(true)"
+                            class="w-full sm:w-auto px-8 py-4 bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-black text-lg rounded-2xl shadow-lg transition cursor-pointer">
+                            🚀 再挑戰一輪（全新題目）
+                        </button>
+                        <button onclick="restartWholeChallenge(false)"
+                            class="w-full sm:w-auto px-6 py-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-base rounded-2xl transition cursor-pointer">
+                            重練課本原題
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        /**
+         * 主渲染函式
+         */
+        function renderApp() {
+            renderProgressBar();
+
+            const tipsEl = document.getElementById('bottom-tips');
+            if (state.isAllCleared) {
+                if (tipsEl) tipsEl.classList.add('hidden');
+                renderAllClearedScreen();
+                return;
+            }
+            if (tipsEl) tipsEl.classList.remove('hidden');
+
+            const container = document.getElementById('single-problem-container');
+            const prob = state.currentProblem;
+            const isZoom = state.isZoomed;
+
+            const retryBadge = state.retryCountInStage > 0
+                ? `<span class="text-xs font-extrabold bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">同題型練習第 ${state.retryCountInStage + 1} 題</span>`
+                : `<span class="text-xs font-extrabold bg-pink-100 text-pink-800 px-2.5 py-1 rounded-full">第 ${state.currentStage} / 5 關</span>`;
+
+            container.innerHTML = `
+                <div>
+                    <!-- 卡片頂部 -->
+                    <div class="bg-emerald-50/80 border-b border-emerald-200/80 px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-emerald-600 font-black text-xl sm:text-2xl">${prob.circle}</span>
+                            <h2 class="font-black text-slate-800 text-sm sm:text-base">${prob.typeName}</h2>
+                        </div>
+                        <div>${retryBadge}</div>
+                    </div>
+
+                    <!-- 卡片主體 -->
+                    <div class="p-5 sm:p-8 space-y-6">
+                        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                            <!-- 應用題文字 -->
+                            <div class="${isZoom ? 'text-2xl sm:text-3xl leading-relaxed' : 'text-xl sm:text-2xl leading-relaxed'} font-extrabold text-slate-800 tracking-wide">
+                                ${prob.questionText}
+                            </div>
+
+                            <!-- 步驟化按鈕組 -->
+                            ${renderStepControls()}
+                        </div>
+
+                        <!-- 步驟化展開區 -->
+                        ${renderStepsArea()}
+
+                        <!-- 算式選擇 + 計算作答區 -->
+                        ${renderInteractiveSection()}
+                    </div>
+                </div>
+            `;
+        }
+
+        function stepForward() {
+            const total = state.currentProblem.steps.length;
+            if (state.visibleSteps < total) {
+                state.visibleSteps++;
+                renderApp();
+            }
+        }
+
+        function stepBackward() {
+            if (state.visibleSteps > 0) {
+                state.visibleSteps--;
+                renderApp();
+            }
+        }
+
+        function toggleAllSteps() {
+            const total = state.currentProblem.steps.length;
+            state.visibleSteps = state.visibleSteps < total ? total : 0;
+            renderApp();
+        }
+
+        function selectExpressionOption(idx) {
+            if (state.checkStatus.status === 'correct') return;
+            state.selectedOption = idx;
+            renderApp();
+        }
+
+        function updateAnswerInput(val) {
+            state.userAnswerInput = val;
+        }
+
+        /**
+         * 檢查答案（必須同時選對併式 + 算對數值）
+         */
+        function checkAnswer() {
+            const prob = state.currentProblem;
+            const ansStr = String(state.userAnswerInput).trim();
+
+            if (state.selectedOption === null) {
+                showToast('請先點選第 1 步「哪一個算式是正確的」喔！', '👆');
+                return;
+            }
+
+            if (ansStr === '') {
+                showToast('請在第 2 步輸入你算出的數字答案！', '✏️');
+                return;
+            }
+
+            const userVal = parseInt(ansStr, 10);
+            const isExprCorrect = state.selectedOption === prob.correctOptionIndex;
+            const isValCorrect = userVal === prob.answerValue;
+
+            if (isExprCorrect && isValCorrect) {
+                state.stars++;
+                state.streak++;
+                state.checkStatus = {
+                    status: 'correct',
+                    msg: '併式跟計算答案都完全正確！獲得 1 顆星星 ⭐'
+                };
+                updateCountersUI();
+                renderApp();
+                showToast('太棒了！完全答對，解鎖下一關！', '🎉');
+                return;
+            }
+
+            // 答錯任一項：自動展開全部步驟，要求再練一題相似題
+            state.streak = 0;
+            state.visibleSteps = prob.steps.length;
+            let errorMsg = '';
+
+            if (!isExprCorrect && !isValCorrect) {
+                errorMsg = `算式選錯了（正確併式是選項 ${OPTION_STYLES[prob.correctOptionIndex].badge}），而且計算結果也算錯囉！`;
+            } else if (!isExprCorrect) {
+                errorMsg = `答案 ${userVal} ${prob.unit}算對了，但第 1 步的併式選錯囉（正確是選項 ${OPTION_STYLES[prob.correctOptionIndex].badge}），要注意括號與先乘除後加減！`;
+            } else {
+                errorMsg = `第 1 步的併式選對了！但第 2 步的計算結果不正確（正確答案是 ${prob.answerValue} ${prob.unit}）。`;
+            }
+
+            state.checkStatus = {
+                status: 'wrong',
+                msg: errorMsg
+            };
+            updateCountersUI();
+            renderApp();
+        }
+
+        /**
+         * 答錯時：生成同活動的相似題再練習
+         */
+        function retrySimilarProblem() {
+            const stage = state.currentStage;
+            const prevSig = state.currentProblem.signature;
+            state.currentProblem = ACTIVITY_BUILDERS[stage].createSimilar(prevSig);
+            state.retryCountInStage++;
+            resetQuestionInteractionState();
+            renderApp();
+            showToast(`已出新的「${ACTIVITY_BUILDERS[stage].shortName}」相似題，再挑戰一次！`, '🔄');
+        }
+
+        /**
+         * 答對後：進入下一個活動
+         */
+        function goToNextStage() {
+            if (state.checkStatus.status !== 'correct') return;
+
+            if (state.currentStage < 5) {
+                state.currentStage++;
+                state.currentProblem = ACTIVITY_BUILDERS[state.currentStage].createDefault();
+                state.retryCountInStage = 0;
+                resetQuestionInteractionState();
+                renderApp();
+                showToast(`進入 ${ACTIVITY_BUILDERS[state.currentStage].fullTitle}`, '🎯');
+            } else {
+                state.isAllCleared = true;
+                renderApp();
+                showToast('恭喜完成活動 1～5 全部挑戰！', '🏆');
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
